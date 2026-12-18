@@ -13,14 +13,17 @@ The service listens on port `3000`.
 
 ## Run locally
 
-Requires Node.js and npm.
+Requires Node.js 20+ and npm.
 
 ```bash
 npm ci
+npm test
 npm start
 ```
 
 Open [http://localhost:3000/health](http://localhost:3000/health).
+
+The test suite uses Node's built-in test runner and starts the Express app on an ephemeral local port. It does not require an AWS account or Kubernetes cluster.
 
 ## Build and run with Docker
 
@@ -55,6 +58,8 @@ Use the chart's `values.yaml` to configure the image and deployment settings for
 ├── server.js
 ├── package.json
 ├── package-lock.json
+├── test/
+│   └── server.test.js
 ├── Dockerfile
 ├── k8s/
 │   ├── deployment.yaml
