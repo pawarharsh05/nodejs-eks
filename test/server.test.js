@@ -54,7 +54,7 @@ test("GET /ready returns a readiness response", async (t) => {
   const { response, body } = await request(`${baseUrl}/ready`);
 
   assert.equal(response.statusCode, 200);
-  assert.match(response.headers["content-type"], /application\\/json/);
+  assert.ok(response.headers["content-type"].includes("application/json"));
   assert.deepEqual(JSON.parse(body), { status: "ready" });
 });
 
