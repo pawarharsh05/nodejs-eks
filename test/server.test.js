@@ -34,7 +34,7 @@ test("GET / returns the application status payload", async (t) => {
   const { response, body } = await request(baseUrl);
 
   assert.equal(response.statusCode, 200);
-  assert.match(response.headers["content-type"], /application\/json/);
+  assert.match(response.headers["content-type"], /application\\/json/);
   assert.deepEqual(JSON.parse(body), {
     message: "Hello from Node.js on EKS!",
     status: "running"
@@ -47,6 +47,15 @@ test("GET /health returns a healthy response", async (t) => {
 
   assert.equal(response.statusCode, 200);
   assert.deepEqual(JSON.parse(body), { status: "healthy" });
+});
+
+test("GET /ready returns a readiness response", async (t) => {
+  const baseUrl = await startServer(t);
+  const { response, body } = await request(`${baseUrl}/ready`);
+
+  assert.equal(response.statusCode, 200);
+  assert.match(response.headers["content-type"], /application\\/json/);
+  assert.deepEqual(JSON.parse(body), { status: "ready" });
 });
 
 test("unknown routes return 404", async (t) => {
