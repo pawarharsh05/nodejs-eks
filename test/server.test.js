@@ -34,7 +34,7 @@ test("GET / returns the application status payload", async (t) => {
   const { response, body } = await request(baseUrl);
 
   assert.equal(response.statusCode, 200);
-  assert.match(response.headers["content-type"], /application\\/json/);
+  assert.ok(response.headers["content-type"].includes("application/json"));
   assert.deepEqual(JSON.parse(body), {
     message: "Hello from Node.js on EKS!",
     status: "running"
