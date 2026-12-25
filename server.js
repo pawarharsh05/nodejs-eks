@@ -18,6 +18,12 @@ app.get("/health", (_req, res) => {
   });
 });
 
+app.get("/ready", (_req, res) => {
+  res.status(200).json({
+    status: "ready"
+  });
+});
+
 // Keep the app importable so tests can run it on an ephemeral port.
 if (require.main === module) {
   const server = app.listen(PORT, "0.0.0.0", () => {
