@@ -9,11 +9,14 @@ The service listens on port `3000`.
 | Endpoint | Purpose |
 | --- | --- |
 | `/` | Returns a basic application status message. |
-| `/health` | Returns a health-check response. |
+| `/health` | Liveness check: confirms the Node.js process can serve HTTP requests. |
+| `/ready` | Readiness check: confirms the application is ready to receive traffic. |
+
+Kubernetes uses `/health` for the liveness probe and `/ready` for the readiness probe. Keep these endpoints lightweight and independent of external services unless the deployment explicitly requires dependency-aware health checks.
 
 ## Run locally
 
-Requires Node.js 20+ and npm.
+Requires Node.js 24+ and npm.
 
 ```bash
 npm ci
@@ -21,7 +24,7 @@ npm test
 npm start
 ```
 
-Open [http://localhost:3000/health](http://localhost:3000/health).
+Open [http://localhost:3000/health](http://localhost:3000/health) or [http://localhost:3000/ready](http://localhost:3000/ready).
 
 The test suite uses Node's built-in test runner and starts the Express app on an ephemeral local port. It does not require an AWS account or Kubernetes cluster.
 
@@ -41,6 +44,7 @@ Review the image reference, namespace, resource settings, and cluster context be
 ```bash
 kubectl config current-context
 kubectl apply -f k8s/
+kubectl rollout status deployment/nodejs-app
 ```
 
 To use Helm instead:
@@ -55,6 +59,9 @@ Use the chart's `values.yaml` to configure the image and deployment settings for
 
 ```text
 .
+├── .github/
+│   ├── dependabot.yml
+│   └── workflows/ci.yml
 ├── server.js
 ├── package.json
 ├── package-lock.json
@@ -69,4 +76,4 @@ Use the chart's `values.yaml` to configure the image and deployment settings for
 
 ## Security and cost notes
 
-Do not commit kubeconfig files, AWS credentials, access keys, or environment secrets. EKS clusters, worker capacity, load balancers, and related AWS resources can incur charges; verify the AWS account and region before deploying and remove resources when finished.
+The container and Kubernetes deployment use a non-root runtime identity and a restricted security context. Do not commit kubeconfig files, AWS credentials, access keys, or environment secrets. EKS clusters, worker capacity, load balancers, and related AWS resources can incur charges; verify the AWS account and region before deploying and remove resources when finished.
