@@ -37,7 +37,7 @@ jobs:
         run: npm test
 
   container:
-    name: Build container image
+    name: Build and smoke test container image
     runs-on: ubuntu-latest
     needs: test
     timeout-minutes: 15
@@ -47,3 +47,47 @@ jobs:
 
       - name: Build Docker image
         run: docker build --tag nodejs-eks-app:${{ github.sha }} .
+
+      - name: Smoke test container endpoints
+        env:
+          IMAGE: nodejs-eks-app:${{ github.sha }}
+        run: |
+          set -euo pipefail
+
+          container_name="nodejs-eks-smoke-${GITHUB_RUN_ID}"
+          docker run --detach --rm \
+            --name "$container_name" \
+            --publish 127.0.0.1::3000 \
+            "$IMAGE"
+
+          cleanup() {
+            docker stop "$container_name" >/dev/null 2>&1 || true
+          }
+          trap cleanup EXIT
+
+          host_port="$(docker port "$container_name" 3000/tcp | head -n 1 | awk -F: '{print $NF}')"
+          base_url="http://127.0.0.1:${host_port}"
+
+          ready=false
+          for attempt in $(seq 1 20); do
+            if curl --fail --silent "$base_url/health" >/dev/null; then
+              ready=true
+              break
+            fi
+            sleep 1
+          done
+
+          if [ "$ready" != true ]; then
+            docker logs "$container_name"
+            echo "Container did not become healthy within 20 seconds." >&2
+            exit 1
+          fi
+
+          curl --fail --silent --show-error "$base_url/" | grep --fixed-strings '"status":"running"'
+          curl --fail --silent --show-error "$base_url/health" | grep --fixed-strings '"status":"healthy"'
+          curl --fail --silent --show-error "$base_url/ready" | grep --fixed-strings '"status":"ready"'
+
+          if curl --silent --show-error --head "$base_url/" | grep --ignore-case --quiet '^x-powered-by:'; then
+            echo "The container exposes the x-powered-by response header." >&2
+            exit 1
+          fi
