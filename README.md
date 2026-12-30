@@ -12,7 +12,7 @@ The service listens on port `3000`.
 | `/health` | Liveness check: confirms the Node.js process can serve HTTP requests. |
 | `/ready` | Readiness check: confirms the application is ready to receive traffic. |
 
-Kubernetes uses `/health` for the liveness probe and `/ready` for the readiness probe. Keep these endpoints lightweight and independent of external services unless the deployment explicitly requires dependency-aware health checks.
+Kubernetes uses `/health` for the startup and liveness probes and `/ready` for the readiness probe. The startup probe allows up to 60 seconds for the application to start before Kubernetes begins liveness checks, preventing slow starts from triggering premature restarts. Keep these endpoints lightweight and independent of external services unless the deployment explicitly requires dependency-aware health checks.
 
 ## Run locally
 

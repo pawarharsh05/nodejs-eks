@@ -24,6 +24,14 @@ containerSecurityContext:
     drop:
       - ALL
 
+startupProbe:
+  httpGet:
+    path: /health
+    port: http
+  periodSeconds: 5
+  timeoutSeconds: 2
+  failureThreshold: 12
+
 readinessProbe:
   httpGet:
     path: /ready
