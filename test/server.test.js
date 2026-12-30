@@ -58,6 +58,26 @@ test("GET /ready returns a readiness response", async (t) => {
   assert.deepEqual(JSON.parse(body), { status: "ready" });
 });
 
+test("responses include baseline security headers", async (t) => {
+  const baseUrl = await startServer(t);
+
+  for (const path of ["/", "/health", "/ready", "/missing"]) {
+    const { response } = await request(`${baseUrl}${path}`);
+
+    assert.equal(response.headers["x-content-type-options"], "nosniff");
+    assert.equal(response.headers["x-frame-options"], "DENY");
+    assert.equal(
+      response.headers["referrer-policy"],
+      "strict-origin-when-cross-origin"
+    );
+    assert.equal(
+      response.headers["permissions-policy"],
+      "camera=(), microphone=(), geolocation=()"
+    );
+    assert.equal(response.headers["x-powered-by"], undefined);
+  }
+});
+
 test("unknown routes return 404", async (t) => {
   const baseUrl = await startServer(t);
   const { response } = await request(`${baseUrl}/missing`);
