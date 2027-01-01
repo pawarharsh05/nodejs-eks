@@ -3,6 +3,9 @@
   "version": "1.0.0",
   "description": "Node.js application deployed on Amazon EKS using Docker, ECR, Kubernetes and Helm",
   "main": "server.js",
+  "engines": {
+    "node": ">=24"
+  },
   "scripts": {
     "start": "node server.js",
     "test": "node --test"
