@@ -14,6 +14,12 @@ flowchart LR
 
 The application listens on TCP port `3000`. The Kubernetes Service exposes the configured service port and forwards traffic to the container port.
 
+## Request observability
+
+Each request receives a server-generated UUID in the `X-Request-ID` response header. On response completion, the application emits a JSON log record containing the request ID, method, URL path, HTTP status code, and elapsed time in milliseconds. Query strings are not logged to avoid accidental disclosure of tokens or other sensitive parameters.
+
+The request ID can be used to correlate a client-reported response with the corresponding application log entry. A production log collector can parse the JSON records without relying on an unstructured message format.
+
 ## Build and validation flow
 
 ```mermaid
@@ -31,8 +37,10 @@ The CI workflow validates the application and chart independently. The image bui
 | Check | Intended use | Expected behavior |
 | --- | --- | --- |
 | `/health` | Docker health check and Kubernetes startup/liveness probes | Return success while the process can serve HTTP requests. |
-| `/ready` | Kubernetes readiness probe | Return success when the process can receive Service traffic. |
+| `/ready` | Kubernetes readiness probe | Return success while the process can receive Service traffic; return `503` after shutdown begins. |
 | `/version` | Release and incident diagnosis | Return the package version and build commit. |
+
+When the process receives `SIGTERM` or `SIGINT`, it marks readiness as false before closing the HTTP listener. Kubernetes can then remove the Pod from ready Service endpoints while existing requests complete. The Deployment's termination grace period bounds the drain window.
 
 These endpoints are deliberately lightweight. They do not currently probe external dependencies such as a database or queue.
 
