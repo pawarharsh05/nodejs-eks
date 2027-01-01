@@ -2,6 +2,7 @@ const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const http = require("node:http");
 const app = require("../server");
+const packageJson = require("../package.json");
 
 async function startServer(t) {
   const server = app.listen(0, "127.0.0.1");
@@ -58,10 +59,44 @@ test("GET /ready returns a readiness response", async (t) => {
   assert.deepEqual(JSON.parse(body), { status: "ready" });
 });
 
+test("GET /version reports the package version and build commit", async (t) => {
+  const baseUrl = await startServer(t);
+  const { response, body } = await request(`${baseUrl}/version`);
+
+  assert.equal(response.statusCode, 200);
+  assert.ok(response.headers["content-type"].includes("application/json"));
+  assert.deepEqual(JSON.parse(body), {
+    version: packageJson.version,
+    commit: process.env.GIT_COMMIT || "unknown"
+  });
+});
+
+test("GET /version reports an injected build commit", async (t) => {
+  const previousCommit = process.env.GIT_COMMIT;
+  process.env.GIT_COMMIT = "test-commit-sha";
+
+  t.after(() => {
+    if (previousCommit === undefined) {
+      delete process.env.GIT_COMMIT;
+    } else {
+      process.env.GIT_COMMIT = previousCommit;
+    }
+  });
+
+  const baseUrl = await startServer(t);
+  const { response, body } = await request(`${baseUrl}/version`);
+
+  assert.equal(response.statusCode, 200);
+  assert.deepEqual(JSON.parse(body), {
+    version: packageJson.version,
+    commit: "test-commit-sha"
+  });
+});
+
 test("responses include baseline security headers", async (t) => {
   const baseUrl = await startServer(t);
 
-  for (const path of ["/", "/health", "/ready", "/missing"]) {
+  for (const path of ["/", "/health", "/ready", "/version", "/missing"]) {
     const { response } = await request(`${baseUrl}${path}`);
 
     assert.equal(response.headers["x-content-type-options"], "nosniff");
