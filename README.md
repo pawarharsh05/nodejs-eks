@@ -10,10 +10,14 @@ The service listens on port `3000`.
 | --- | --- |
 | `/` | Returns a basic application status message. |
 | `/health` | Liveness check: confirms the Node.js process can serve HTTP requests. |
-| `/ready` | Readiness check: confirms the application is ready to receive traffic. |
+| `/ready` | Readiness check: returns `503` while the process is draining during shutdown. |
 | `/version` | Returns the package version and immutable Git commit used to build the image. |
 
 Kubernetes uses `/health` for the startup and liveness probes and `/ready` for the readiness probe. The Docker image also uses `/health` for its container health check. Keep these endpoints lightweight and independent of external services unless the deployment explicitly requires dependency-aware health checks.
+
+When the process receives `SIGTERM` or `SIGINT`, it marks itself unready before closing the HTTP listener. This gives Kubernetes a signal to stop routing new Service traffic while existing connections finish within the pod's termination grace period.
+
+Every HTTP response includes a server-generated `X-Request-ID`. The application writes one JSON access-log record per completed request with its method, path, status code, and duration. Query strings are deliberately excluded from logs because they can contain tokens or other sensitive values.
 
 The `/version` endpoint returns `unknown` for the commit when the app is run locally without build metadata. Pass `GIT_COMMIT` as a Docker build argument to embed the source revision in the image.
 
