@@ -149,6 +149,7 @@ test("request logs are structured and exclude query-string secrets", async (t) =
   const baseUrl = await startServer(t);
   const originalLog = console.log;
   const entries = [];
+  let responseRequestId;
   console.log = (message) => entries.push(message);
 
   try {
@@ -156,7 +157,7 @@ test("request logs are structured and exclude query-string secrets", async (t) =
       `${baseUrl}/ready?access_token=do-not-log-this`
     );
     assert.equal(response.statusCode, 200);
-    const responseRequestId = response.headers["x-request-id"];
+    responseRequestId = response.headers["x-request-id"];
   } finally {
     console.log = originalLog;
   }
