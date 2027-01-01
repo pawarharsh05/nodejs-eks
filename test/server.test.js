@@ -71,6 +71,28 @@ test("GET /version reports the package version and build commit", async (t) => {
   });
 });
 
+test("GET /version reports an injected build commit", async (t) => {
+  const previousCommit = process.env.GIT_COMMIT;
+  process.env.GIT_COMMIT = "test-commit-sha";
+
+  t.after(() => {
+    if (previousCommit === undefined) {
+      delete process.env.GIT_COMMIT;
+    } else {
+      process.env.GIT_COMMIT = previousCommit;
+    }
+  });
+
+  const baseUrl = await startServer(t);
+  const { response, body } = await request(`${baseUrl}/version`);
+
+  assert.equal(response.statusCode, 200);
+  assert.deepEqual(JSON.parse(body), {
+    version: packageJson.version,
+    commit: "test-commit-sha"
+  });
+});
+
 test("responses include baseline security headers", async (t) => {
   const baseUrl = await startServer(t);
 
