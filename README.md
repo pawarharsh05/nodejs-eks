@@ -65,13 +65,24 @@ helm upgrade --install nodejs-app ./helm/nodejs-app
 
 Use the chart's `values.yaml` to configure the image and deployment settings for the target cluster.
 
+For deeper operational details, see:
+- [Architecture](docs/architecture.md)
+- [EKS deployment checklist](docs/eks-deployment-checklist.md)
+- [Troubleshooting runbook](docs/troubleshooting.md)
+- [Contributing guide](CONTRIBUTING.md)
+
 ## Repository structure
 
 ```text
 .
 ├── .github/
 │   ├── dependabot.yml
+│   ├── pull_request_template.md
 │   └── workflows/ci.yml
+├── docs/
+│   ├── architecture.md
+│   ├── eks-deployment-checklist.md
+│   └── troubleshooting.md
 ├── server.js
 ├── package.json
 ├── package-lock.json
