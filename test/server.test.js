@@ -156,6 +156,7 @@ test("request logs are structured and exclude query-string secrets", async (t) =
       `${baseUrl}/ready?access_token=do-not-log-this`
     );
     assert.equal(response.statusCode, 200);
+    const responseRequestId = response.headers["x-request-id"];
   } finally {
     console.log = originalLog;
   }
@@ -164,7 +165,7 @@ test("request logs are structured and exclude query-string secrets", async (t) =
   const record = JSON.parse(entries[0]);
 
   assert.equal(record.event, "http_request");
-  assert.equal(record.request_id, undefined); // replaced below after request ID is captured
+  assert.equal(record.request_id, responseRequestId);
   assert.equal(record.method, "GET");
   assert.equal(record.path, "/ready");
   assert.equal(record.status_code, 200);
