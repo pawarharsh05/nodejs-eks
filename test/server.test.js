@@ -19,9 +19,9 @@ async function startServer(t) {
   return `http://127.0.0.1:${server.address().port}`;
 }
 
-function request(url) {
+function request(url, options = {}) {
   return new Promise((resolve, reject) => {
-    http.get(url, (response) => {
+    http.get(url, options, (response) => {
       let body = "";
       response.setEncoding("utf8");
       response.on("data", (chunk) => { body += chunk; });
@@ -51,12 +51,28 @@ test("GET /health returns a healthy response", async (t) => {
 });
 
 test("GET /ready returns a readiness response", async (t) => {
+  const previousState = app.locals.isShuttingDown;
+  app.locals.isShuttingDown = false;
+  t.after(() => { app.locals.isShuttingDown = previousState; });
+
   const baseUrl = await startServer(t);
   const { response, body } = await request(`${baseUrl}/ready`);
 
   assert.equal(response.statusCode, 200);
   assert.ok(response.headers["content-type"].includes("application/json"));
   assert.deepEqual(JSON.parse(body), { status: "ready" });
+});
+
+test("GET /ready returns 503 while the app is draining", async (t) => {
+  const previousState = app.locals.isShuttingDown;
+  app.locals.isShuttingDown = true;
+  t.after(() => { app.locals.isShuttingDown = previousState; });
+
+  const baseUrl = await startServer(t);
+  const { response, body } = await request(`${baseUrl}/ready`);
+
+  assert.equal(response.statusCode, 503);
+  assert.deepEqual(JSON.parse(body), { status: "shutting_down" });
 });
 
 test("GET /version reports the package version and build commit", async (t) => {
@@ -109,8 +125,54 @@ test("responses include baseline security headers", async (t) => {
       response.headers["permissions-policy"],
       "camera=(), microphone=(), geolocation=()"
     );
+    assert.match(response.headers["x-request-id"], /^[0-9a-f-]{36}$/);
     assert.equal(response.headers["x-powered-by"], undefined);
   }
+});
+
+test("request IDs are unique and do not trust client-supplied values", async (t) => {
+  const baseUrl = await startServer(t);
+  const first = await request(baseUrl, {
+    headers: { "X-Request-ID": "client-controlled-id" }
+  });
+  const second = await request(`${baseUrl}/health`);
+
+  const firstId = first.response.headers["x-request-id"];
+  const secondId = second.response.headers["x-request-id"];
+
+  assert.match(firstId, /^[0-9a-f-]{36}$/);
+  assert.notEqual(firstId, "client-controlled-id");
+  assert.notEqual(secondId, firstId);
+});
+
+test("request logs are structured and exclude query-string secrets", async (t) => {
+  const baseUrl = await startServer(t);
+  const originalLog = console.log;
+  const entries = [];
+  let responseRequestId;
+  console.log = (message) => entries.push(message);
+
+  try {
+    const { response } = await request(
+      `${baseUrl}/ready?access_token=do-not-log-this`
+    );
+    assert.equal(response.statusCode, 200);
+    responseRequestId = response.headers["x-request-id"];
+  } finally {
+    console.log = originalLog;
+  }
+
+  assert.equal(entries.length, 1);
+  const record = JSON.parse(entries[0]);
+
+  assert.equal(record.event, "http_request");
+  assert.equal(record.request_id, responseRequestId);
+  assert.equal(record.method, "GET");
+  assert.equal(record.path, "/ready");
+  assert.equal(record.status_code, 200);
+  assert.ok(record.duration_ms >= 0);
+  assert.equal(entries[0].includes("do-not-log-this"), false);
+  assert.equal(entries[0].includes("access_token"), false);
 });
 
 test("unknown routes return 404", async (t) => {
