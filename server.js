@@ -1,4 +1,5 @@
 const express = require("express");
+const packageJson = require("./package.json");
 
 const app = express();
 const PORT = Number.parseInt(process.env.PORT || "3000", 10);
@@ -29,6 +30,13 @@ app.get("/health", (_req, res) => {
 app.get("/ready", (_req, res) => {
   res.status(200).json({
     status: "ready"
+  });
+});
+
+app.get("/version", (_req, res) => {
+  res.status(200).json({
+    version: packageJson.version,
+    commit: process.env.GIT_COMMIT || "unknown"
   });
 });
 
